@@ -1,0 +1,46 @@
+#include "../display.cpp"
+#include "../control.cpp"
+#include <cstdio>
+static opxy::i32 words[4];
+extern "C" opxy::i32 sdk_control_display(opxy::u32 i) { return i<4 ? words[i] : 0; }
+int main() {
+    // D-flat sits on D; C-sharp sits on C.
+    if(notepractice::staff_y(61,4,11)!=notepractice::pitch_y(62)) return 1;
+    if(notepractice::staff_y(61,3,0)!=notepractice::pitch_y(60)) return 2;
+    // F-sharp major spells the pitch F as E-sharp.
+    if(notepractice::staff_y(65,4,6)!=notepractice::pitch_y(64)) return 3;
+    if(notepractice::staff_y(65,4,0)!=notepractice::pitch_y(65)) return 4;
+    notepractice::ControlState state; notepractice::control_reset(state);
+    opxy::control::Input input={}; opxy::control::Overlay output={};
+    input.track=11; input.page_key=1; // Default range is just F3 in this input.
+    input.note_count=3;
+    input.notes[0]={54,90,true,0}; input.notes[1]={53,90,true,0}; input.notes[2]={76,90,true,0};
+    notepractice::control(state,input,output);
+    for(unsigned i=0;i<4;++i) words[i]=output.display[i];
+    notepractice::DisplayState display_state; notepractice::display_reset(display_state);
+    opxy::draw::Input draw_input={}; notepractice::Frame frame={};
+    draw_input.slots[7]=20479 << 16; // Default octave 0.
+    notepractice::display(display_state,draw_input,frame);
+    // The F-sharp mistake shares F's staff position, and gets its own sharp.
+    if(frame.nodes[8].shade!=2 || frame.nodes[8].x!=88*opxy::draw::unit || frame.nodes[38].shade!=2) return 5;
+    if(frame.nodes[1].shade!=1 || frame.nodes[2].shade!=3 || frame.nodes[32].shade!=2 || frame.nodes[3].shade!=0) return 6;
+    // Feedback at both ends of the packed 5-bit range remains independent.
+    if(state.game.played[0]!=54 || state.game.played[1]!=53 || state.game.played[2]!=76) return 7;
+    if(notepractice::transposed(53,-2)!=29 || notepractice::transposed(76,1)!=88) return 8;
+    if(notepractice::pitch_y(43,false,true)!=165 || notepractice::pitch_y(53,false,true)!=129) return 9;
+    // The same key is drawn one octave higher in treble, then two lower in bass.
+    draw_input.slots[7]=28672 << 16;
+    notepractice::display(display_state,draw_input,frame);
+    if(frame.nodes[0].y!=notepractice::pitch_y(65)*opxy::draw::unit ||
+       frame.nodes[94].x!=0 || frame.nodes[97].x!=opxy::draw::hidden_x*opxy::draw::unit) return 10;
+    draw_input.slots[7]=0;
+    notepractice::display(display_state,draw_input,frame);
+    if(frame.nodes[0].y!=213*opxy::draw::unit || frame.nodes[97].x!=0 ||
+       frame.nodes[94].x!=opxy::draw::hidden_x*opxy::draw::unit) return 11;
+    for(unsigned i=100;i<104;++i) if(frame.nodes[i].x!=70*opxy::draw::unit) return 12;
+    // G major's F-sharp belongs on the F3 line in bass clef.
+    words[2]=(4u<<13) | (1u<<9);
+    notepractice::display(display_state,draw_input,frame);
+    if(frame.texts[25].y!=133*opxy::draw::unit || frame.texts[25].chars[0]!='#') return 13;
+    std::puts("PASS note spelling"); return 0;
+}
