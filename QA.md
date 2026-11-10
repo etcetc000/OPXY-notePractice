@@ -131,6 +131,8 @@ a natural sign cancels a prior sharp on the same staff position. SIGNATURE
 shows sharps or flats after the clef, generates notes from the indicated major
 key, and changes the key at each new bar. Try both a full and a one-note range;
 OFF should show NO NOTES IN RANGE if that range contains only an accidental.
+In SIGN mode, the major and relative minor names appear above the clef and
+match the displayed key signature. Check both treble and bass clefs.
 Press an encoder to switch pages; the second page's first encoder selects
 TRACK OFF or 1–8, defaulting to 3. The screen reports NO ROUTE
 until the SDK provides live note forwarding; this control does not sound notes.
@@ -146,9 +148,15 @@ raises the written range an octave; -1 and -2 use bass clef and lower it by
 one and two octaves. Play the same physical keys at each setting, including
 wrong notes, and check accidentals and ledger lines at the range extremes.
 
-This scaffold is not yet a playable device game. Once note input and page
-visibility are supported, check M1 start/stop, tempo zero and timed play,
-low/high pitch range, score, correct and incorrect pitches, page exit and
-return, and whether notes sound on the intended instrument. Verify that CV and
-gate are silent while the machine owns the CV track. Do not treat a host test
-as a hardware pass.
+On the device, check M1 start/stop, tempo zero and timed play, low/high pitch
+range, score, correct and incorrect pitches, staff lines and natural signs.
+Timed practice currently continues after leaving the page; stop it with M1
+before leaving. Verify that CV and gate are silent while the machine owns the
+CV track. Note forwarding is not implemented. Do not treat a host test as a
+hardware pass.
+
+With external CV equipment disconnected, save a disposable project containing
+Note Practice and back up its `.xy` and `.oxy` files. On stock firmware, open
+the project and verify that its other tracks and patterns still work. CV may use
+the machine's saved control values. This requires a separately authorized
+firmware installation and has not yet been tested on a device.

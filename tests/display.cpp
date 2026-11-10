@@ -1,5 +1,6 @@
 #include "../display.cpp"
 #include "../control.cpp"
+#include <cstring>
 #include <cstdio>
 static opxy::i32 words[4];
 extern "C" opxy::i32 sdk_control_display(opxy::u32 i) { return i<4 ? words[i] : 0; }
@@ -21,6 +22,8 @@ int main() {
     opxy::draw::Input draw_input={}; notepractice::Frame frame={};
     draw_input.slots[7]=20479 << 16; // Default octave 0.
     notepractice::display(display_state,draw_input,frame);
+    if(frame.texts[23].chars[0] || frame.texts[24].x!=8*opxy::draw::unit ||
+       frame.texts[24].y!=211*opxy::draw::unit) return 14;
     // The F-sharp mistake shares F's staff position, and gets its own sharp.
     if(frame.nodes[8].shade!=2 || frame.nodes[8].x!=88*opxy::draw::unit || frame.nodes[38].shade!=2) return 5;
     if(frame.nodes[1].shade!=1 || frame.nodes[2].shade!=3 || frame.nodes[32].shade!=2 || frame.nodes[3].shade!=0) return 6;
@@ -42,5 +45,19 @@ int main() {
     words[2]=(4u<<13) | (1u<<9);
     notepractice::display(display_state,draw_input,frame);
     if(frame.texts[25].y!=133*opxy::draw::unit || frame.texts[25].chars[0]!='#') return 13;
+    const char* const key_names[12]={"C maj / A min","G maj / E min","D maj / B min","A maj / F# min",
+      "E maj / C# min","B maj / G# min","F# maj / D# min","F maj / D min","Bb maj / G min",
+      "Eb maj / C min","Ab maj / F min","Db maj / Bb min"};
+    for(unsigned key=0;key<12;++key) {
+        words[2]=static_cast<opxy::i32>((4u<<13)|(key<<9));
+        notepractice::display(display_state,draw_input,frame);
+        if(std::strcmp(frame.texts[23].chars,key_names[key])) return 15;
+    }
+    // The last note still displays its accidental while the name is hidden.
+    words[2]=(2u<<13);
+    words[1]=static_cast<opxy::i32>((static_cast<opxy::u32>(words[1])&0x00ffffffu)|(182u<<24));
+    notepractice::display(display_state,draw_input,frame);
+    if(frame.texts[23].chars[0] || frame.nodes[164].x!=393*opxy::draw::unit ||
+       frame.nodes[167].x!=393*opxy::draw::unit) return 16;
     std::puts("PASS note spelling"); return 0;
 }

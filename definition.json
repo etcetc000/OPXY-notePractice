@@ -9,6 +9,6 @@
 {"id":"octave","label":"Octave","control":3,"default":0.625,"mapping":{"kind":"enum","labels":["-2","-1","0","+1"]},"display":"enum"}],
 "presets":{"Init":{"tempo":0,"accidentals":0,"low":0,"high":1,"track":0.3888888889,"difficulty":0,"octave":0.625}},
 "resources":{"voiceBytes":4,"voiceAlignment":4,"voiceCapacity":8,"sharedBytes":0,"outputPeakQ31":1073741824,
-"display":{"stateBytes":20,"stateAlignment":4,"paths":0,"points":0,"nodes":164,"texts":32,"palette":4},
+"display":{"stateBytes":20,"stateAlignment":4,"paths":0,"points":0,"nodes":168,"texts":32,"palette":4},
 "trackControl":{"stateBytes":48,"stateAlignment":4,"unique":true,"aux":[12],"inputNotes":true}},
 "press":"page"}

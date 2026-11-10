@@ -14,7 +14,7 @@ inline bool black_key(unsigned pitch) {
     const unsigned pc = pitch % 12;
     return pc==1 || pc==3 || pc==6 || pc==8 || pc==10;
 }
-inline bool in_signature(unsigned pitch, unsigned key) {
+static inline bool in_signature(unsigned pitch, unsigned key) {
     // Major-scale pitch classes, indexed by key signature above.
     static const unsigned tonic[12] = {0,7,2,9,4,11,6,5,10,3,8,1};
     const unsigned interval=(pitch + 12 - tonic[key < 12 ? key : 0]) % 12;

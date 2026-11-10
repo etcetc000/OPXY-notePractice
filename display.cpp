@@ -64,6 +64,12 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
  if(preview) {a=0x413e3c35u;b=0x4c494644u;}
  const unsigned index=status&255u;
  const unsigned mode=(status>>13)&7u, signature=(status>>9)&15u;
+ static const char* const key_names[12]={
+   "C maj / A min", "G maj / E min", "D maj / B min", "A maj / F# min",
+   "E maj / C# min", "B maj / G# min", "F# maj / D# min", "F maj / D min",
+   "Bb maj / G min", "Eb maj / C min", "Ab maj / F min", "Db maj / Bb min"
+ };
+ text(f,23,20*unit,95*unit,unit,mode==4 && signature<12 ? key_names[signature] : "");
  const int count=mode==4 ? signature_count(signature) : 0;
  const bool flats=count<0;
  const int origin=mode==4 ? 124 : 70, spacing=mode==4 ? 43 : 48;
@@ -79,6 +85,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
    text(f,25+i,x*unit,(y+4)*unit,unit,visible && !flats ? "#" : "");
    if(visible && flats) place(f,9+i,x*unit,y*unit,unit,0,stroke);
  }
+ for(unsigned i=164;i<168;++i) hide(f,i);
  for(unsigned i=0;i<8;++i) {
    hide(f,15+i);
    const unsigned marker=i==0?8:30+i;
@@ -87,7 +94,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
    for(unsigned j=0;j<4;++j) { hide(f,100+i*4+j); hide(f,132+i*4+j); }
    const unsigned packed=((i<4?a:b)>>((i%4)*8))&255u;
    const unsigned n=packed&127u;
-   if(n<53 || n>76) {hide(f,i);text(f,16+i,640*unit,320*unit,unit,"");continue;}
+   if(n<53 || n>76) {hide(f,i);if(i<7) text(f,16+i,640*unit,320*unit,unit,"");continue;}
    const int x=origin+static_cast<int>(i)*spacing, y=staff_y(transposed(n,octave),mode,signature,bass);
    ledgers(f,100+i*4,x,y);
    const unsigned code=preview?31u:((packed>>7)<<4)|((feedback>>(i*4))&15u);
@@ -110,7 +117,9 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
      }
    }
    const bool sharp=mode!=4 && black_key(n);
-   text(f,16+i,(x-17)*unit,(y+4)*unit,unit,sharp?"#":"");
+   if(i<7) text(f,16+i,(x-17)*unit,(y+4)*unit,unit,sharp?"#":"");
+   else if(sharp) for(unsigned part=0;part<4;++part)
+     place(f,164+part,(x-13)*unit,y*unit,unit,0,keep);
    // A sharp applies to the same staff position for the rest of the bar.
    // Cancel it explicitly when the same note appears natural again.
    if(mode>0 && mode<4 && !black_key(n)) {
@@ -123,7 +132,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
      }
    }
  }
- text(f,24,20*unit,70*unit,unit,a==0xffffffffu && b==0xffffffffu ? "NO NOTES IN RANGE" : (status&256)?"M1 STOP":"M1 PLAY");
+ text(f,24,8*unit,211*unit,unit,a==0xffffffffu && b==0xffffffffu ? "NO NOTES IN RANGE" : (status&256)?"M1 STOP":"M1 PLAY");
  text(f,31,20*unit,55*unit,unit,track ? "NO ROUTE" : "");
 }
 }
