@@ -200,7 +200,7 @@
 <text id="notepractice_text_21" font-family="sans-serif" font-size="14" fill="#dddddd">#</text>
 <text id="notepractice_text_22" font-family="sans-serif" font-size="14" fill="#dddddd">#</text>
 <text id="notepractice_text_23" font-family="sans-serif" font-size="10" fill="#dddddd">C maj / A min</text>
-<text id="notepractice_text_24" font-family="sans-serif" font-size="12" fill="#dddddd">M1 PLAY</text>
+<text id="notepractice_text_24" transform="matrix(1 0 0 1 640 320)" font-family="sans-serif" font-size="12" fill="#dddddd">NO NOTES IN RANGE</text>
 <text id="notepractice_text_25" font-family="sans-serif" font-size="14" fill="#dddddd">#</text>
 <text id="notepractice_text_26" font-family="sans-serif" font-size="14" fill="#dddddd">#</text>
 <text id="notepractice_text_27" font-family="sans-serif" font-size="14" fill="#dddddd">#</text>

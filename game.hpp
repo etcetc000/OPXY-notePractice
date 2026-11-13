@@ -131,7 +131,7 @@ inline void configure(Game& g, unsigned low, unsigned high, unsigned mode) { con
 inline void range(Game& g, unsigned low, unsigned high) { configure(g,low,high,g.mode); }
 inline void next(Game& g) {g.elapsed=0; g.correct=0; if(++g.index==8)new_bar(g,g.notes[7]);}
 inline void note(Game& g, unsigned pitch, unsigned tempo) {
-    if(!g.valid || !g.playing || pitch<53 || pitch>76 || g.correct) return;
+    if(!g.valid || (tempo && !g.playing) || pitch<53 || pitch>76 || g.correct) return;
     ++g.attempts;
     g.played[g.index]=static_cast<opxy::u8>(pitch);
     if(pitch==g.notes[g.index]) {++g.score;g.correct=1; if(!tempo)next(g);}
@@ -140,6 +140,11 @@ inline void note(Game& g, unsigned pitch, unsigned tempo) {
 inline void tick(Game& g, unsigned us, unsigned tempo) {
     if(!g.valid || !g.playing || !tempo)return;
     g.elapsed+=us;
-    if(g.elapsed>=60000000u/tempo) {if(!g.correct)++g.attempts;next(g);}
+    const unsigned beat=60000000u/tempo;
+    while(g.elapsed>=beat) {
+        const unsigned rest=g.elapsed-beat;
+        if(!g.correct)++g.attempts;
+        next(g); g.elapsed=rest;
+    }
 }
 }

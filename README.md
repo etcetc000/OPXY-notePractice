@@ -1,8 +1,8 @@
 # Note Practice
 
 A prototype note-reading game for the OP-XY, implemented as an Open-XY
-aux-track machine. The machine is silent: it shows notes and scores keyboard
-input, but does not yet forward notes to an instrument. See
+aux-track machine. It shows notes, scores keyboard input and can forward live
+note presses and releases to an instrument track. See
 [prototype status](PROTOTYPE.md) for SDK and hardware limitations.
 
 The repository contains the machine's C++ game and display code, its tests,
@@ -10,7 +10,9 @@ and a separate [browser simulator](simulator/README.md). The simulator compiles
 the same machine code to WebAssembly and uses the SDK's display renderer. It
 supports browser MIDI, a computer keyboard, M1–M4 and simulated encoders.
 
-M1 starts or stops practice. Press an encoder to switch parameter pages. The
+In WAIT, practice advances as you play. At a nonzero tempo, play the first note
+to start the moving score; returning to WAIT stops the motion. Press an encoder
+to switch parameter pages. The
 controls cover tempo, accidentals, note range, intended output track, difficulty
 and octave. Octave shifts the displayed notes while keeping the same 24 input
 keys. Negative octaves use bass clef.

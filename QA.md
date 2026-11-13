@@ -135,24 +135,30 @@ In SIGN mode, the major and relative minor names appear above the clef and
 match the displayed key signature. Check both treble and bass clefs.
 Press an encoder to switch pages; the second page's first encoder selects
 TRACK OFF or 1–8, defaulting to 3. The screen reports NO ROUTE
-until the SDK provides live note forwarding; this control does not sound notes.
+in older builds. In this experimental build, check OFF is silent and each track
+1–8 sounds its own instrument, including releases, repeats and chords.
 The second encoder on that page selects difficulty 1–5. Check nearby notes at
 1, repeated melodic patterns at 2–4 and wider jumps at 5. Try narrow ranges,
 accidentals and key signatures at every level; notes must stay in range.
-At zero and nonzero tempo, play both correct and incorrect notes. An incorrect
-note advances immediately and remains red at the played pitch; correct notes
-remain blue. Both stay visible until the bar changes. Check black-key mistakes
-and multiple mistakes in the same bar.
+At zero and nonzero tempo, unanswered notes are neutral, including the current
+note. Play both correct and incorrect notes: a correct note turns white; an
+incorrect note advances immediately and replaces the target with a red note at
+the played pitch. Both stay visible until the bar changes. Check black-key
+mistakes and multiple mistakes in the same bar.
 Check the fourth encoder on the second page: octave 0 uses treble clef; +1
 raises the written range an octave; -1 and -2 use bass clef and lower it by
 one and two octaves. Play the same physical keys at each setting, including
 wrong notes, and check accidentals and ledger lines at the range extremes.
 
-On the device, check M1 start/stop, tempo zero and timed play, low/high pitch
+On the device, check WAIT and timed play, low/high pitch
 range, score, correct and incorrect pitches, staff lines and natural signs.
-Timed practice currently continues after leaving the page; stop it with M1
+In WAIT, notes advance with no M1 press. Set a nonzero tempo: the score stays
+still until a note is pressed, then moves left at that tempo. Return to WAIT,
+then turn the tempo up again: the score stays still until the next note press.
+Timed practice currently continues after leaving the page; set tempo to WAIT
 before leaving. Verify that CV and gate are silent while the machine owns the
-CV track. Note forwarding is not implemented. Do not treat a host test as a
+CV track. Check held notes end when changing route, leaving the track or loading
+a project. Do not treat a host test as a
 hardware pass.
 
 With external CV equipment disconnected, save a disposable project containing

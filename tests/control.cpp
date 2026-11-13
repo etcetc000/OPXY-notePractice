@@ -12,9 +12,8 @@ int main() {
     in.track = 11;
     in.values[11][3] = 32767 << 16;
     in.values[11][4] = 12743 << 16;
-    in.page_key = 1;
     notepractice::control(state, in, out);
-    if (!state.game.playing || state.game.low != 53 || state.game.high != 76) return 1;
+    if (state.game.playing || state.game.low != 53 || state.game.high != 76) return 1;
     if ((static_cast<opxy::u32>(out.display[2])>>25 & 15u)!=3) return 5;
     if(state.game.difficulty!=0) return 6;
     in.page_key=0;
@@ -38,12 +37,33 @@ int main() {
     notepractice::ControlState timed; notepractice::control_reset(timed);
     opxy::control::Input tick_input={}; opxy::control::Overlay tick_output={};
     tick_input.track=11; tick_input.values[11][0]=10923 << 16; // 60 bpm
-    tick_input.page_key=1;
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.playing) return 9;
+    tick_input.note_count=1; tick_input.notes[0]={53,90,true,0}; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(!timed.game.playing || timed.game.score!=1 || timed.game.elapsed) return 10;
+    tick_input.note_count=0; tick_input.elapsed_us=1000000; tick_output={};
     notepractice::control(timed,tick_input,tick_output);
     timed.game.elapsed=900000;
-    tick_input.page_key=0; tick_input.elapsed_us=500000; tick_input.note_count=1;
+    tick_input.elapsed_us=500000; tick_input.note_count=1;
     tick_input.notes[0]={54,90,true,0}; tick_output={};
     notepractice::control(timed,tick_input,tick_output);
-    if(timed.game.index!=1 || timed.game.attempts!=1 || timed.game.elapsed!=0) return 8;
+    if(timed.game.index!=2 || timed.game.attempts!=2 || timed.game.elapsed!=0) return 8;
+    tick_input.values[11][0]=0; tick_input.note_count=0; tick_input.elapsed_us=1000000; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.playing || timed.game.elapsed || timed.game.index!=2) return 11;
+    tick_input.note_count=1; tick_input.notes[0]={53,90,true,0}; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.index!=3 || timed.game.attempts!=3) return 12;
+    tick_input.values[11][0]=10923 << 16; tick_input.note_count=0; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.playing || timed.game.index!=3) return 13;
+    tick_input.page_key=1; tick_output={}; notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.playing) return 14;
+    tick_input.page_key=0; tick_input.note_count=1; tick_input.notes[0]={53,90,false,0}; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.playing) return 15;
+    tick_input.notes[0].pressed=true; tick_output={}; notepractice::control(timed,tick_input,tick_output);
+    if(!timed.game.playing || timed.game.elapsed) return 16;
     return 0;
 }

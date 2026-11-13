@@ -19,7 +19,7 @@ for (let target = 0; target <= 8; ++target) {
 }
 assert.equal(a.sim_playing(), 0);
 for (const page of [2, 3, 4]) { a.sim_page(page); a.sim_tick(0); assert.equal(a.sim_playing(), 0); }
-a.sim_page(1); a.sim_tick(0); assert.equal(a.sim_playing(), 1);
+a.sim_page(1); a.sim_tick(0); assert.equal(a.sim_playing(), 0);
 a.sim_note(54, 100, 1); a.sim_note(53, 100, 1); a.sim_tick(0);
 assert.equal(a.sim_attempts(), 2);
 assert.equal(a.sim_score(), 1);
@@ -31,6 +31,12 @@ for (let oct = -2; oct <= 1; ++oct) {
 }
 assert.equal(a.sim_score(), 5);
 assert.equal(a.sim_attempts(), 6);
-a.sim_page(1); a.sim_tick(0); assert.equal(a.sim_playing(), 0);
-a.sim_note(53, 100, 1); a.sim_tick(0); assert.equal(a.sim_attempts(), 6);
+a.sim_parameter(0, 10923); a.sim_tick(1000000);
+assert.equal(a.sim_playing(), 0);
+a.sim_note(53, 100, 0); a.sim_tick(0); assert.equal(a.sim_playing(), 0);
+a.sim_note(53, 100, 1); a.sim_tick(1000000); assert.equal(a.sim_playing(), 1);
+assert.equal(a.sim_attempts(), 7);
+a.sim_parameter(0, 0); a.sim_tick(1000000); assert.equal(a.sim_playing(), 0);
+a.sim_note(53, 100, 1); a.sim_tick(0); assert.equal(a.sim_attempts(), 8);
+a.sim_parameter(0, 10923); a.sim_tick(1000000); assert.equal(a.sim_playing(), 0);
 console.log('PASS: shared C++ button and note behavior');

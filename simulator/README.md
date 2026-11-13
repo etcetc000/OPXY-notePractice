@@ -18,8 +18,9 @@ python simulator/serve.py --sdk ../open-xy --out ../previews/notepractice-001 --
 Choose a fresh output for each rebuild. The server authenticates the generated
 SDK preview before serving it, and exposes only the listed assets on loopback.
 Open the shown URL in Chrome or Edge and use Connect MIDI to request access.
-M1 returns to the machine page and toggles play/stop; M2–M4 are delivered to the
-machine but have no action yet. The MIDI and computer-keyboard inputs pass
+M1 returns to the machine page; M1–M4 do not control playback. WAIT advances
+on each note; at a nonzero tempo the first note starts the moving score.
+The MIDI and computer-keyboard inputs pass
 integer note numbers to the same control code. No synth or OP-XY routing is
 simulated; native input, rendering differences and timing still need hardware
 tests. A browser is responsible for granting MIDI permission.

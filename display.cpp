@@ -62,7 +62,6 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
  const u32 feedback=static_cast<u32>(control::from_control(3));
  const bool preview=!a && !b;
  if(preview) {a=0x413e3c35u;b=0x4c494644u;}
- const unsigned index=status&255u;
  const unsigned mode=(status>>13)&7u, signature=(status>>9)&15u;
  static const char* const key_names[12]={
    "C maj / A min", "G maj / E min", "D maj / B min", "A maj / F# min",
@@ -72,7 +71,11 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
  text(f,23,20*unit,95*unit,unit,mode==4 && signature<12 ? key_names[signature] : "");
  const int count=mode==4 ? signature_count(signature) : 0;
  const bool flats=count<0;
- const int origin=mode==4 ? 124 : 70, spacing=mode==4 ? 43 : 48;
+ const int spacing=mode==4 ? 43 : 48;
+ const int left=mode==4 ? 118 : 55;
+ const int origin=tempo ? (mode==4 ? 190 : 166) : (mode==4 ? 124 : 70);
+ const unsigned index=status&255u, phase=(status>>16)&255u;
+ const int scroll=tempo ? static_cast<int>(index)*spacing+static_cast<int>(phase)*spacing/256 : 0;
  static const unsigned sharp_notes[6]={77,72,79,74,69,76};
  static const unsigned flat_notes[6]={71,76,69,74,67,72};
  static const unsigned bass_sharps[6]={53,48,55,50,45,52};
@@ -95,27 +98,28 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
    const unsigned packed=((i<4?a:b)>>((i%4)*8))&255u;
    const unsigned n=packed&127u;
    if(n<53 || n>76) {hide(f,i);if(i<7) text(f,16+i,640*unit,320*unit,unit,"");continue;}
-   const int x=origin+static_cast<int>(i)*spacing, y=staff_y(transposed(n,octave),mode,signature,bass);
-   ledgers(f,100+i*4,x,y);
+   const int x=origin+static_cast<int>(i)*spacing-scroll, y=staff_y(transposed(n,octave),mode,signature,bass);
+   if(x<left || x>455) {hide(f,i);if(i<7) text(f,16+i,640*unit,320*unit,unit,"");continue;}
    const unsigned code=preview?31u:((packed>>7)<<4)|((feedback>>(i*4))&15u);
    const unsigned played=code<24 ? code+53 : 255;
-   place(f,i,x*unit,y*unit,unit,played==n?1:(i==index?0:3),fill_and_stroke);
    if(played>=53 && played<=76 && played!=n) {
+     hide(f,i);
+     if(i<7) text(f,16+i,640*unit,320*unit,unit,"");
      const int played_y=staff_y(transposed(played,octave),mode,signature,bass);
-     // Put an enharmonic mistake beside the expected note when their staff
-     // positions coincide, so both noteheads remain legible.
-     const int played_x=x+(played_y==y?18:0);
-     ledgers(f,132+i*4,played_x,played_y);
-     place(f,marker,played_x*unit,played_y*unit,unit,2,fill_and_stroke);
+     ledgers(f,132+i*4,x,played_y);
+     place(f,marker,x*unit,played_y*unit,unit,2,fill_and_stroke);
      if(black_key(played)) {
-       if(flats) place(f,46+i,(played_x-13)*unit,played_y*unit,unit,2,stroke);
+       if(flats) place(f,46+i,(x-13)*unit,played_y*unit,unit,2,stroke);
        else for(unsigned part=0;part<4;++part)
-         place(f,(part==0?38:54+part*8)+i,(played_x-13)*unit,played_y*unit,unit,2,fill_and_stroke);
+         place(f,(part==0?38:54+part*8)+i,(x-13)*unit,played_y*unit,unit,2,fill_and_stroke);
      } else if(mode==4 && !in_signature(played,signature)) {
-       place(f,54+i,(played_x-13)*unit,played_y*unit,unit,2,fill_and_stroke);
-       place(f,86+i,(played_x-13)*unit,played_y*unit,unit,2,fill_and_stroke);
+       place(f,54+i,(x-13)*unit,played_y*unit,unit,2,fill_and_stroke);
+       place(f,86+i,(x-13)*unit,played_y*unit,unit,2,fill_and_stroke);
      }
+     continue;
    }
+   ledgers(f,100+i*4,x,y);
+   place(f,i,x*unit,y*unit,unit,played==n?0:3,fill_and_stroke);
    const bool sharp=mode!=4 && black_key(n);
    if(i<7) text(f,16+i,(x-17)*unit,(y+4)*unit,unit,sharp?"#":"");
    else if(sharp) for(unsigned part=0;part<4;++part)
@@ -132,7 +136,8 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
      }
    }
  }
- text(f,24,8*unit,211*unit,unit,a==0xffffffffu && b==0xffffffffu ? "NO NOTES IN RANGE" : (status&256)?"M1 STOP":"M1 PLAY");
- text(f,31,20*unit,55*unit,unit,track ? "NO ROUTE" : "");
+ const bool no_notes=a==0xffffffffu && b==0xffffffffu;
+ text(f,24,8*unit,211*unit,unit,no_notes ? "NO NOTES IN RANGE" : "");
+ text(f,31,20*unit,55*unit,unit,"");
 }
 }

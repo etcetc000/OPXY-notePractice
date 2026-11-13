@@ -44,12 +44,12 @@ function render(elapsedQ10 = 0) {
   const input = shownControls(controls.q31(values), shown);
   scene.apply(display.tick(input, elapsedQ10, 0, 11));
   $('screen').innerHTML = renderScreen(values, 'routing', null, scene.svg(), controls, shown, scene.header);
-  $('status').textContent = api.sim_playing() ? 'PLAYING' : 'PAUSED';
+  $('status').textContent = Math.floor(machineValues[0] * 180 / 32767) === 0 ? 'WAIT' : api.sim_playing() ? 'PLAYING' : 'PLAY A NOTE';
   $('score').textContent = api.sim_score();
   $('attempts').textContent = api.sim_attempts();
   for (const button of document.querySelectorAll('[data-page]')) {
     const number = Number(button.dataset.page);
-    const active = number === 1 && !!api.sim_playing();
+    const active = number === 1;
     button.classList.toggle('active', active);
     if (number === 1) button.setAttribute('aria-pressed', String(active));
     else button.removeAttribute('aria-pressed');
