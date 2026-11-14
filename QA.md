@@ -138,8 +138,12 @@ TRACK OFF or 1–8, defaulting to 3. The screen reports NO ROUTE
 in older builds. In this experimental build, check OFF is silent and each track
 1–8 sounds its own instrument, including releases, repeats and chords.
 The second encoder on that page selects difficulty 1–5. Check nearby notes at
-1, repeated melodic patterns at 2–4 and wider jumps at 5. Try narrow ranges,
+1, mostly small intervals with occasional four-semitone jumps at 2, repeated
+melodic patterns at 2–4 and wider jumps at 5. Try narrow ranges,
 accidentals and key signatures at every level; notes must stay in range.
+Check that a pitch doesn't appear more than three times in succession, including
+across bars, when another pitch within the difficulty's jump limit is available.
+If none is available, repeating is expected.
 At zero and nonzero tempo, unanswered notes are neutral, including the current
 note. Play both correct and incorrect notes: a correct note turns white; an
 incorrect note advances immediately and replaces the target with a red note at

@@ -30,6 +30,10 @@ inline unsigned distance(unsigned a, unsigned b) { return a>b ? a-b : b-a; }
 // shifts change the written pitch without moving the 24 key positions.
 inline unsigned transposed(unsigned key, int octaves) { return static_cast<unsigned>(static_cast<int>(key)+12*octaves); }
 inline void new_bar(Game& g, unsigned previous=255) {
+    // Preserve the trailing run before this bar overwrites the previous one.
+    unsigned run=0;
+    if(previous<=127 && g.notes[7]==previous)
+        for(unsigned j=8;j>0 && g.notes[j-1]==previous;--j) ++run;
     if(g.mode==4) {
         unsigned keys[12], count=0;
         for(unsigned key=0;key<12;++key) {
@@ -78,13 +82,19 @@ inline void new_bar(Game& g, unsigned previous=255) {
                 if(distance(pool[j],before)==farthest) candidates[n++]=pool[j];
             g.notes[i]=static_cast<opxy::u8>(candidates[random(g)%n]);
         } else {
-            static const unsigned max_jump[4]={3,5,7,10};
+            static const unsigned max_jump[4]={3,3,7,10};
             const unsigned limit=max_jump[g.difficulty];
             unsigned near[24], n=0;
             for(unsigned j=0;j<count;++j) if(distance(pool[j],before)<=limit) near[n++]=pool[j];
+            // Difficulty 2 occasionally takes a major-third leap when the
+            // selected pitch pool contains one; otherwise keep the small walk.
+            unsigned thirds[24], nt=0;
+            if(g.difficulty==1) {
+                for(unsigned j=0;j<count;++j) if(distance(pool[j],before)==4) thirds[nt++]=pool[j];
+            }
             // On easy, preserving a small interval takes precedence over the
             // requested accidental ratio if the selected range is very narrow.
-            if(!n && g.difficulty==0) {
+            if(!n && g.difficulty<=1) {
                 for(unsigned j=0;j<na;++j) if(distance(allowed[j],before)<=limit) near[n++]=allowed[j];
             }
             if(!n) for(unsigned j=0;j<count;++j) near[n++]=pool[j];
@@ -99,14 +109,26 @@ inline void new_bar(Game& g, unsigned previous=255) {
                 if(wanted>=static_cast<int>(na)) wanted=static_cast<int>(na)-1;
                 target=static_cast<int>(allowed[wanted]);
             }
-            unsigned choices[24], nchoices=0, best=256;
+            unsigned choices[24]={}, nchoices=0, best=256;
             for(unsigned j=0;j<n;++j) {
                 const unsigned d=distance(near[j],static_cast<unsigned>(target<0 ? 0 : target));
                 if(d<best) {best=d; nchoices=0;}
                 if(d==best) choices[nchoices++]=near[j];
             }
-            g.notes[i]=static_cast<opxy::u8>(choices[random(g)%nchoices]);
+            if(nt && random(g)%10==0) g.notes[i]=static_cast<opxy::u8>(thirds[random(g)%nt]);
+            else g.notes[i]=static_cast<opxy::u8>(choices[random(g)%nchoices]);
         }
+        // Prefer an alternative within this level's interval limit, even if
+        // that means choosing outside this note's accidental category.
+        if(run>=3 && g.notes[i]==before) {
+            const unsigned limit=g.difficulty==0 ? 3 : g.difficulty==1 ? 4 :
+                                 g.difficulty==2 ? 7 : g.difficulty==3 ? 10 : 127;
+            unsigned options[24], noptions=0;
+            for(unsigned j=0;j<na;++j)
+                if(allowed[j]!=before && distance(allowed[j],before)<=limit) options[noptions++]=allowed[j];
+            if(noptions) g.notes[i]=static_cast<opxy::u8>(options[random(g)%noptions]);
+        }
+        run=g.notes[i]==before ? run+1 : 1;
         if(i%4==0 && g.difficulty>0 && g.difficulty<4) {
             anchor=0;
             for(unsigned j=0;j<na;++j) if(allowed[j]==g.notes[i]) {anchor=j; break;}

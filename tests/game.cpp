@@ -65,7 +65,7 @@ int main() {
         notepractice::new_bar(g);
         if(!g.valid || g.notes[0]!=54 || !notepractice::in_signature(54,g.signature)) return 14;
     }
-    unsigned jumps[5]={}, repeats[5]={}, motifs[5]={};
+    unsigned jumps[5]={}, repeats[5]={}, motifs[5]={}, level2_thirds=0;
     for(unsigned difficulty=0;difficulty<5;++difficulty) {
         notepractice::reset(g);
         notepractice::configure(g,53,76,0,difficulty);
@@ -77,10 +77,12 @@ int main() {
                 jumps[difficulty]+=d;
                 repeats[difficulty]+=(d==0);
                 if(difficulty==0 && d>3) return 16;
+                if(difficulty==1) { if(d>4) return 27; if(d==4) ++level2_thirds; }
                 if(difficulty==4 && d<7) return 17;
             }
         }
     }
+    if(level2_thirds<100 || level2_thirds>1400) return 28;
     if(jumps[4]<=jumps[0]*3 || repeats[4]>=repeats[0]) return 18;
     for(unsigned i=1;i<5;++i) if(jumps[i]<=jumps[i-1]) return 21;
     for(unsigned difficulty=1;difficulty<=3;++difficulty)
@@ -102,5 +104,28 @@ int main() {
             }
         }
     }
+    // Follow generated bars as playback does, including runs crossing a bar.
+    for(unsigned mode=0;mode<=4;++mode) for(unsigned difficulty=0;difficulty<5;++difficulty)
+      for(unsigned width=0;width<=8;++width) {
+        notepractice::reset(g);
+        notepractice::configure(g,60,60+width,mode,difficulty);
+        unsigned last=255, run=0;
+        for(unsigned bar=0;bar<150;++bar) {
+          for(unsigned i=0;i<8;++i) {
+            const unsigned p=g.notes[i];
+            run=p==last ? run+1 : 1; last=p;
+            if(run>3) {
+              const unsigned limit=difficulty==0 ? 3 : difficulty==1 ? 4 :
+                                   difficulty==2 ? 7 : difficulty==3 ? 10 : 127;
+              for(unsigned q=g.low;q<=g.high;++q) {
+                const bool allowed=mode==4 ? notepractice::in_signature(q,g.signature) :
+                                   mode!=0 || !notepractice::black_key(q);
+                if(allowed && q!=p && notepractice::distance(q,p)<=limit) return 29;
+              }
+            }
+          }
+          g.index=7; notepractice::next(g);
+        }
+      }
     std::puts("PASS game rules, accidentals and difficulty"); return 0;
 }
