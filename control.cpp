@@ -41,7 +41,7 @@ inline void control(ControlState& s, const opxy::control::Input& in, opxy::contr
         out.display[3] |= static_cast<opxy::i32>(static_cast<opxy::u32>(played&15u) << (i*4));
         out.display[4] |= static_cast<opxy::i32>(static_cast<opxy::u32>(g.grades[i]&7u) << (i*3));
     }
-    const unsigned phase=tempo && g.playing ? g.elapsed / (note_us(g,tempo)/256u) : 0;
-    out.display[2]=static_cast<opxy::i32>(g.index | ((static_cast<unsigned>(g.flat_bits)&31u)<<3) | (g.playing<<8) | (static_cast<unsigned>(g.signature)<<9) | (static_cast<unsigned>(g.mode)<<13) | ((phase<256?phase:255u)<<16) | (static_cast<unsigned>(g.correct)<<24) | (destination(p[4])<<25) | ((static_cast<unsigned>(g.flat_bits)>>5)<<29));
+    const unsigned phase=tempo && g.playing ? scroll_phase(g,tempo) : 0;
+    out.display[2]=static_cast<opxy::i32>(g.index | ((static_cast<unsigned>(g.flat_bits)&31u)<<3) | (g.playing<<8) | (static_cast<unsigned>(g.signature)<<9) | (static_cast<unsigned>(g.mode)<<13) | (phase<<16) | (static_cast<unsigned>(g.correct)<<24) | (destination(p[4])<<25) | ((static_cast<unsigned>(g.flat_bits)>>5)<<29));
 }
 }

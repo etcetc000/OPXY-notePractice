@@ -177,6 +177,8 @@ and EARLY, LATE, GOOD or PERFECT appears above the staff, aligned with each
 played note. Check multiple
 early notes retain their labels as the score moves. Switching between
 WAIT and a numbered tempo regenerates the notes and resets the position.
+Let a note leave the left edge without playing it, then play the next visible
+note: the vanished note counts once as missed and cannot consume that input.
 Timed practice currently continues after leaving the page; set tempo to WAIT
 before leaving. Verify that CV and gate are silent while the machine owns the
 CV track. Check held notes end when changing route, leaving the track or loading

@@ -203,5 +203,17 @@ int main() {
     if(g.grades[1]!=3) return 48;
     g.elapsed=980000; notepractice::note(g,53,60);
     if(g.grades[2]!=1) return 49;
+    // When the current note has left the visible staff it is counted once
+    // as missed, and the next input belongs to the next visible note.
+    for(unsigned mode=0;mode<=4;mode+=4) {
+        notepractice::reset(g); notepractice::configure(g,53,76,mode,0); g.playing=1;
+        g.notes[0]=53; g.notes[1]=55; g.lengths[0]=0;
+        notepractice::tick(g,mode==4 ? 200000 : 400000,60);
+        if(!g.correct || g.attempts!=1 || g.played[0]!=255) return 50;
+        notepractice::note(g,55,60);
+        if(g.attempts!=2 || g.score!=1 || g.played[0]!=255 || g.played[1]!=55) return 51;
+        notepractice::tick(g,mode==4 ? 800000 : 600000,60);
+        if(g.attempts!=2 || g.played[0]!=55 || !g.correct) return 52;
+    }
     std::puts("PASS game rules, accidentals and difficulty"); return 0;
 }

@@ -211,15 +211,25 @@ inline unsigned length_us(unsigned length, unsigned tempo) {
     }
 }
 inline unsigned note_us(const Game& g, unsigned tempo) { return length_us(g.lengths[g.index],tempo); }
-inline unsigned timing_window_us(const Game& g, unsigned tempo) {
-    const unsigned third=note_us(g,tempo)/3;
-    return third<150000 ? third : 150000;
+inline unsigned scroll_phase(const Game& g, unsigned tempo) {
+    const unsigned phase=g.elapsed/(note_us(g,tempo)/256u);
+    return phase<256 ? phase : 255u;
+}
+// The first note is no longer playable once its center is clipped off the
+// left of the staff. Use the same integer geometry as the display.
+inline void expire_clipped_note(Game& g, unsigned tempo) {
+    const unsigned spacing=g.mode==4 ? 43u : 48u;
+    const unsigned margin=g.mode==4 ? 6u : 15u;
+    if(!g.correct && (scroll_phase(g,tempo)*spacing)/256u>margin) {
+        ++g.attempts; g.correct=1;
+    }
 }
 inline void note(Game& g, unsigned pitch, unsigned tempo) {
     if(!g.valid || (tempo && !g.playing) || pitch<53 || pitch>76) return;
     if(tempo) {
+        expire_clipped_note(g,tempo);
         unsigned slot=0;
-        while(slot<8 && g.played[slot]!=255) ++slot;
+        while(slot<8 && (g.played[slot]!=255 || (slot==0 && g.correct))) ++slot;
         if(slot==8) return;
         unsigned grade;
         if(slot==0) grade=g.elapsed<=40000 ? 4 : g.elapsed<=150000 ? 3 : 2;
@@ -246,5 +256,6 @@ inline void tick(Game& g, unsigned us, unsigned tempo) {
         if(!g.correct)++g.attempts;
         next_stream(g); g.elapsed=rest;
     }
+    expire_clipped_note(g,tempo);
 }
 }
