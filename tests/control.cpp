@@ -48,16 +48,16 @@ int main() {
     tick_input.elapsed_us=500000; tick_input.note_count=1;
     tick_input.notes[0]={54,90,true,0}; tick_output={};
     notepractice::control(timed,tick_input,tick_output);
-    if(timed.game.index!=2 || timed.game.attempts!=2 || timed.game.elapsed!=0) return 8;
+    if(timed.game.index!=0 || timed.game.stream_count!=2 || timed.game.attempts!=3 || timed.game.elapsed!=400000) return 8;
     tick_input.values[11][0]=0; tick_input.note_count=0; tick_input.elapsed_us=1000000; tick_output={};
     notepractice::control(timed,tick_input,tick_output);
-    if(timed.game.playing || timed.game.elapsed || timed.game.index!=2) return 11;
+    if(timed.game.playing || timed.game.elapsed || timed.game.index!=0 || timed.game.correct) return 11;
     tick_input.note_count=1; tick_input.notes[0]={53,90,true,0}; tick_output={};
     notepractice::control(timed,tick_input,tick_output);
-    if(timed.game.index!=3 || timed.game.attempts!=3) return 12;
+    if(timed.game.index!=1 || timed.game.attempts!=4) return 12;
     tick_input.values[11][0]=10923 << 16; tick_input.note_count=0; tick_output={};
     notepractice::control(timed,tick_input,tick_output);
-    if(timed.game.playing || timed.game.index!=3) return 13;
+    if(timed.game.playing || timed.game.index!=0) return 13;
     tick_input.page_key=1; tick_output={}; notepractice::control(timed,tick_input,tick_output);
     if(timed.game.playing) return 14;
     tick_input.page_key=0; tick_input.note_count=1; tick_input.notes[0]={53,90,false,0}; tick_output={};
@@ -65,5 +65,19 @@ int main() {
     if(timed.game.playing) return 15;
     tick_input.notes[0].pressed=true; tick_output={}; notepractice::control(timed,tick_input,tick_output);
     if(!timed.game.playing || timed.game.elapsed) return 16;
+    // A second press before the next onset records the upcoming note early.
+    tick_input.elapsed_us=200000; tick_output={}; notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.attempts!=6 || timed.game.index!=0 || timed.game.grades[1]!=1) return 17;
+    // The already-played early note survives when it reaches the play line.
+    tick_input.note_count=0; tick_input.elapsed_us=800000; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.index!=0 || timed.game.stream_count!=1 || timed.game.attempts!=6 || timed.game.grades[0]!=1) return 18;
+    // A fresh note played late still scores and receives LATE.
+    tick_input.elapsed_us=1000000; tick_input.note_count=0; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    const unsigned score_before_late=timed.game.score;
+    tick_input.elapsed_us=150001; tick_input.note_count=1; tick_output={};
+    notepractice::control(timed,tick_input,tick_output);
+    if(timed.game.attempts!=7 || timed.game.score!=score_before_late+1 || timed.game.grades[0]!=2) return 19;
     return 0;
 }

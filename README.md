@@ -14,7 +14,10 @@ In WAIT, practice advances as you play. At a nonzero tempo, play the first note
 to start the moving score; returning to WAIT stops the motion. Press an encoder
 to switch parameter pages. The
 controls cover tempo, accidentals, note range, intended output track, difficulty
-and octave. Octave shifts the displayed notes while keeping the same 24 input
+lengths and octave. Lengths OFF uses quarter notes; levels 1–3 add whole,
+half and eighth notes, favoring shorter values as the level increases. In WAIT
+the note value only changes its appearance; at a tempo it sets the time until
+the next note. Octave shifts the displayed notes while keeping the same 24 input
 keys. Negative octaves use bass clef.
 
 ## Develop

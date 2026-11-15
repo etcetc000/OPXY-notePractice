@@ -126,8 +126,10 @@ behaviour that looks like a bug but isn't.
 # Prototype-specific checks (pending implementation)
 
 Check the second encoder's OFF, 1, 2, 3 and SIGN settings. OFF generates
-only natural notes; levels 1–3 introduce progressively more sharps. Check that
-a natural sign cancels a prior sharp on the same staff position. SIGNATURE
+only natural notes; levels 1–3 introduce progressively more accidentals, at roughly
+30%, 55% and 75% over a wide range. Level 1 uses sharps; levels 2–3 show
+sharps and flats. Accidentals apply only to their own notes; a following
+natural note needs no natural sign. SIGNATURE
 shows sharps or flats after the clef, generates notes from the indicated major
 key, and changes the key at each new bar. Try both a full and a one-note range;
 OFF should show NO NOTES IN RANGE if that range contains only an accidental.
@@ -138,14 +140,15 @@ TRACK OFF or 1–8, defaulting to 3. The screen reports NO ROUTE
 in older builds. In this experimental build, check OFF is silent and each track
 1–8 sounds its own instrument, including releases, repeats and chords.
 The second encoder on that page selects difficulty 1–5. Check nearby notes at
-1, mostly small intervals with occasional four-semitone jumps at 2, repeated
+1, mostly small intervals with occasional four-semitone jumps at 2, more
+four-semitone and rare five-semitone jumps at 3, repeated
 melodic patterns at 2–4 and wider jumps at 5. Try narrow ranges,
 accidentals and key signatures at every level; notes must stay in range.
 Check that a pitch doesn't appear more than three times in succession, including
 across bars, when another pitch within the difficulty's jump limit is available.
 If none is available, repeating is expected.
 At zero and nonzero tempo, unanswered notes are neutral, including the current
-note. Play both correct and incorrect notes: a correct note turns white; an
+note. Play both correct and incorrect notes: in WAIT, a correct note turns white; an
 incorrect note advances immediately and replaces the target with a red note at
 the played pitch. Both stay visible until the bar changes. Check black-key
 mistakes and multiple mistakes in the same bar.
@@ -159,6 +162,21 @@ range, score, correct and incorrect pitches, staff lines and natural signs.
 In WAIT, notes advance with no M1 press. Set a nonzero tempo: the score stays
 still until a note is pressed, then moves left at that tempo. Return to WAIT,
 then turn the tempo up again: the score stays still until the next note press.
+In timed mode the play line begins on the first note near the clef, and a new
+note enters as each old note leaves; there is no eight-note redraw. In
+SIGNATURE mode, check that each key change matches every note on the staff.
+The third encoder on page two selects Lengths OFF or 1–3. OFF shows quarter
+notes; 1 favors half notes, with rare whole notes; 2–3 introduce eighth notes.
+Check whole, half, quarter and eighth symbols including red and white feedback.
+The eighth-note flag is filled and follows the note's white, blue or red color.
+In WAIT, a key press advances regardless of length. At 60 BPM, quarter, half,
+whole and eighth notes last 1, 2, 4 and 0.5 seconds before the next note.
+In timed mode the gray line marks the onset. Play upcoming notes early and
+current notes late: correct early and late notes turn blue, wrong notes red,
+and EARLY, LATE, GOOD or PERFECT appears above the staff, aligned with each
+played note. Check multiple
+early notes retain their labels as the score moves. Switching between
+WAIT and a numbered tempo regenerates the notes and resets the position.
 Timed practice currently continues after leaving the page; set tempo to WAIT
 before leaving. Verify that CV and gate are silent while the machine owns the
 CV track. Check held notes end when changing route, leaving the track or loading

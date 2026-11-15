@@ -1,9 +1,9 @@
 #include "game.hpp"
 #include <opxy/track_control.hpp>
 namespace notepractice {
-struct ControlState { Game game; };
+struct ControlState { Game game; opxy::u32 tempo_active; };
 inline unsigned destination(opxy::i32 word) { return word<0 ? 0u : (static_cast<unsigned>(word)>>16)*9u/32768u; }
-inline void control_reset(ControlState& s) { reset(s.game); }
+inline void control_reset(ControlState& s) { reset(s.game); s.tempo_active=0; }
 inline void control(ControlState& s, const opxy::control::Input& in, opxy::control::Overlay& out) {
     Game& g=s.game; const opxy::i32* p=in.values[in.track];
     out.input_route=destination(p[4]);
@@ -12,33 +12,36 @@ inline void control(ControlState& s, const opxy::control::Input& in, opxy::contr
     const unsigned high=53u+(p[3] < 0 ? 0u : static_cast<unsigned>(p[3]) >> 16)*23u/32767u;
     const unsigned mode=(p[1] < 0 ? 0u : static_cast<unsigned>(p[1]) >> 16)*5u/32768u;
     const unsigned difficulty=(p[5] < 0 ? 0u : static_cast<unsigned>(p[5]) >> 16)*5u/32768u;
+    const unsigned lengths=(p[6] < 0 ? 0u : static_cast<unsigned>(p[6]) >> 16)*4u/32768u;
+    if(g.length_mode!=lengths) { g.length_mode=static_cast<opxy::u8>(lengths); new_bar(g); }
     configure(g,low,high,mode,difficulty);
+    if(s.tempo_active!=(tempo!=0)) {
+        s.tempo_active=tempo!=0;
+        new_bar(g); g.playing=0;
+    }
     if(!tempo) {
-        if(g.correct) next(g);
         g.playing=0; g.elapsed=0;
     }
-    bool advanced=false;
-    bool started=false;
+    // The elapsed interval comes before the queued input events.
+    tick(g,in.elapsed_us,tempo);
     for(unsigned i=0;i<in.note_count && i<opxy::control::input_note_capacity;++i) {
         if(!in.notes[i].pressed) continue;
         if(tempo && !g.playing && g.valid && in.notes[i].pitch>=53 && in.notes[i].pitch<=76) {
-            g.playing=1; g.elapsed=0; started=true;
+            g.playing=1; g.elapsed=0;
         }
-        const unsigned before=g.index;
         note(g,in.notes[i].pitch,tempo);
-        if(g.index!=before) advanced=true;
     }
-    // Elapsed time precedes these input events; don't charge it to the next note.
-    tick(g,advanced || started ? 0 : in.elapsed_us,tempo);
     // Pack each played pitch into five bits: four in word 3 and its high bit
     // in the corresponding displayed note byte. 31 means unanswered.
     for(unsigned i=0;i<8;++i) {
         const unsigned played=g.played[i]>=53 && g.played[i]<=76 ? g.played[i]-53 : 31;
-        const unsigned note_byte=(g.notes[i]&127u) | ((played&16u)<<3);
+        const unsigned note_byte=(g.notes[i]>=53 && g.notes[i]<=76 ? g.notes[i]-53 : 31u)
+                                 | (static_cast<unsigned>(g.lengths[i])<<5) | ((played&16u)<<3);
         out.display[i/4] |= static_cast<opxy::i32>(static_cast<opxy::u32>(note_byte) << ((i%4)*8));
         out.display[3] |= static_cast<opxy::i32>(static_cast<opxy::u32>(played&15u) << (i*4));
+        out.display[4] |= static_cast<opxy::i32>(static_cast<opxy::u32>(g.grades[i]&7u) << (i*3));
     }
-    const unsigned phase=tempo && g.playing ? g.elapsed / ((60000000u/tempo)/256u) : 0;
-    out.display[2]=static_cast<opxy::i32>(g.index | (g.playing<<8) | (static_cast<unsigned>(g.signature)<<9) | (static_cast<unsigned>(g.mode)<<13) | ((phase<256?phase:255u)<<16) | (static_cast<unsigned>(g.correct)<<24) | (destination(p[4])<<25));
+    const unsigned phase=tempo && g.playing ? g.elapsed / (note_us(g,tempo)/256u) : 0;
+    out.display[2]=static_cast<opxy::i32>(g.index | ((static_cast<unsigned>(g.flat_bits)&31u)<<3) | (g.playing<<8) | (static_cast<unsigned>(g.signature)<<9) | (static_cast<unsigned>(g.mode)<<13) | ((phase<256?phase:255u)<<16) | (static_cast<unsigned>(g.correct)<<24) | (destination(p[4])<<25) | ((static_cast<unsigned>(g.flat_bits)>>5)<<29));
 }
 }

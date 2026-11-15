@@ -3,7 +3,7 @@
 namespace notepractice {
 struct Game {
     opxy::u32 seed, elapsed, score, attempts, index, playing;
-    opxy::u8 notes[8], played[8], low, high, correct, mode, signature, valid, difficulty;
+    opxy::u8 notes[8], played[8], lengths[8], grades[8], low, high, correct, mode, signature, valid, difficulty, length_mode, flat_bits, stream_count, next_signature;
 };
 // C, G, D, A, E, B, F-sharp, F, B-flat, E-flat, A-flat, D-flat.
 inline int signature_count(unsigned key) {
@@ -29,12 +29,13 @@ inline unsigned distance(unsigned a, unsigned b) { return a>b ? a-b : b-a; }
 // The game stores key positions in the unshifted F3–E5 input range; octave
 // shifts change the written pitch without moving the 24 key positions.
 inline unsigned transposed(unsigned key, int octaves) { return static_cast<unsigned>(static_cast<int>(key)+12*octaves); }
-inline void new_bar(Game& g, unsigned previous=255) {
+inline void new_bar(Game& g, unsigned previous=255, bool keep_signature=false, unsigned restrict_signature=255) {
     // Preserve the trailing run before this bar overwrites the previous one.
     unsigned run=0;
     if(previous<=127 && g.notes[7]==previous)
         for(unsigned j=8;j>0 && g.notes[j-1]==previous;--j) ++run;
-    if(g.mode==4) {
+    g.flat_bits=0;
+    if(g.mode==4 && !keep_signature) {
         unsigned keys[12], count=0;
         for(unsigned key=0;key<12;++key) {
             bool fits=false;
@@ -43,10 +44,10 @@ inline void new_bar(Game& g, unsigned previous=255) {
         }
         // Every pitch belongs to several keys, even for a one-note range.
         if(count) g.signature=static_cast<opxy::u8>(keys[random(g)%count]);
-    } else g.signature=0;
+    } else if(g.mode!=4) g.signature=0;
     unsigned natural[24], chromatic[24], allowed[24], nn=0, nc=0, na=0;
     for(unsigned p=g.low;p<=g.high;++p) {
-        if(g.mode==4) { if(in_signature(p,g.signature)) {natural[nn++]=p; allowed[na++]=p;} }
+        if(g.mode==4) { if(in_signature(p,g.signature) && (restrict_signature>=12 || in_signature(p,restrict_signature))) {natural[nn++]=p; allowed[na++]=p;} }
         else if(black_key(p)) {chromatic[nc++]=p; if(g.mode) allowed[na++]=p;}
         else {natural[nn++]=p; allowed[na++]=p;}
     }
@@ -61,9 +62,17 @@ inline void new_bar(Game& g, unsigned previous=255) {
     unsigned anchor=0, motif=0; int direction=1;
     for(unsigned i=0;i<8;++i) {
         g.played[i]=255;
+        g.grades[i]=0;
+        // 0 quarter, 1 half, 2 whole, 3 eighth; whole notes remain rare.
+        const unsigned roll=g.length_mode ? random(g)%100 : 0;
+        g.lengths[i]=!g.length_mode ? 0 : roll<5 ? 2 :
+                     g.length_mode==1 ? (roll<75 ? 1 : 0) :
+                     g.length_mode==2 ? (roll<45 ? 1 : roll<85 ? 0 : 3) :
+                     (roll<25 ? 1 : roll<60 ? 0 : 3);
         if(!g.valid) { g.notes[i]=255; continue; }
+        const unsigned accidental_chance=g.mode==1 ? 30 : g.mode==2 ? 55 : 75;
         const bool accidental=g.mode>0 && g.mode<4 && nc &&
-            (!nn || random(g)%100 < static_cast<unsigned>(g.mode)*20);
+            (!nn || random(g)%100 < accidental_chance);
         const unsigned* pool=accidental ? chromatic : natural;
         unsigned count=accidental ? nc : nn;
         unsigned before=i ? g.notes[i-1] : previous;
@@ -82,19 +91,21 @@ inline void new_bar(Game& g, unsigned previous=255) {
                 if(distance(pool[j],before)==farthest) candidates[n++]=pool[j];
             g.notes[i]=static_cast<opxy::u8>(candidates[random(g)%n]);
         } else {
-            static const unsigned max_jump[4]={3,3,7,10};
+            static const unsigned max_jump[4]={3,3,3,10};
             const unsigned limit=max_jump[g.difficulty];
             unsigned near[24], n=0;
             for(unsigned j=0;j<count;++j) if(distance(pool[j],before)<=limit) near[n++]=pool[j];
             // Difficulty 2 occasionally takes a major-third leap when the
             // selected pitch pool contains one; otherwise keep the small walk.
-            unsigned thirds[24], nt=0;
-            if(g.difficulty==1) {
+            unsigned thirds[24], fifths[24], nt=0, nf=0;
+            if(g.difficulty==1 || g.difficulty==2) {
                 for(unsigned j=0;j<count;++j) if(distance(pool[j],before)==4) thirds[nt++]=pool[j];
+                if(g.difficulty==2)
+                    for(unsigned j=0;j<count;++j) if(distance(pool[j],before)==5) fifths[nf++]=pool[j];
             }
             // On easy, preserving a small interval takes precedence over the
             // requested accidental ratio if the selected range is very narrow.
-            if(!n && g.difficulty<=1) {
+            if(!n && g.difficulty<=2) {
                 for(unsigned j=0;j<na;++j) if(distance(allowed[j],before)<=limit) near[n++]=allowed[j];
             }
             if(!n) for(unsigned j=0;j<count;++j) near[n++]=pool[j];
@@ -115,27 +126,43 @@ inline void new_bar(Game& g, unsigned previous=255) {
                 if(d<best) {best=d; nchoices=0;}
                 if(d==best) choices[nchoices++]=near[j];
             }
-            if(nt && random(g)%10==0) g.notes[i]=static_cast<opxy::u8>(thirds[random(g)%nt]);
+            if(g.difficulty==2) {
+                const unsigned roll=random(g)%100;
+                if(nf && roll<3) g.notes[i]=static_cast<opxy::u8>(fifths[random(g)%nf]);
+                else if(nt && roll<23) g.notes[i]=static_cast<opxy::u8>(thirds[random(g)%nt]);
+                else g.notes[i]=static_cast<opxy::u8>(choices[random(g)%nchoices]);
+            } else if(nt && random(g)%10==0) g.notes[i]=static_cast<opxy::u8>(thirds[random(g)%nt]);
             else g.notes[i]=static_cast<opxy::u8>(choices[random(g)%nchoices]);
         }
         // Prefer an alternative within this level's interval limit, even if
         // that means choosing outside this note's accidental category.
         if(run>=3 && g.notes[i]==before) {
             const unsigned limit=g.difficulty==0 ? 3 : g.difficulty==1 ? 4 :
-                                 g.difficulty==2 ? 7 : g.difficulty==3 ? 10 : 127;
+                                 g.difficulty==2 ? 5 : g.difficulty==3 ? 10 : 127;
             unsigned options[24], noptions=0;
             for(unsigned j=0;j<na;++j)
                 if(allowed[j]!=before && distance(allowed[j],before)<=limit) options[noptions++]=allowed[j];
+            if(g.difficulty==2 && noptions) {
+                unsigned nearest=128;
+                for(unsigned j=0;j<noptions;++j)
+                    if(distance(options[j],before)<nearest) nearest=distance(options[j],before);
+                unsigned kept=0;
+                for(unsigned j=0;j<noptions;++j)
+                    if(distance(options[j],before)==nearest) options[kept++]=options[j];
+                noptions=kept;
+            }
             if(noptions) g.notes[i]=static_cast<opxy::u8>(options[random(g)%noptions]);
         }
         run=g.notes[i]==before ? run+1 : 1;
+        if((g.mode==2 || g.mode==3) && black_key(g.notes[i]) && random(g)%2)
+            g.flat_bits |= static_cast<opxy::u8>(1u<<i);
         if(i%4==0 && g.difficulty>0 && g.difficulty<4) {
             anchor=0;
             for(unsigned j=0;j<na;++j) if(allowed[j]==g.notes[i]) {anchor=j; break;}
             motif=random(g)%3; direction=random(g)%2 ? 1 : -1;
         }
     }
-    g.index=0; g.elapsed=0; g.correct=0;
+    g.index=0; g.elapsed=0; g.correct=0; g.stream_count=0; g.next_signature=255;
 }
 inline void reset(Game& g) { g={}; g.seed=1; g.low=53; g.high=76; new_bar(g); }
 inline void configure(Game& g, unsigned low, unsigned high, unsigned mode, unsigned difficulty) {
@@ -152,21 +179,72 @@ inline void configure(Game& g, unsigned low, unsigned high, unsigned mode, unsig
 inline void configure(Game& g, unsigned low, unsigned high, unsigned mode) { configure(g,low,high,mode,g.difficulty); }
 inline void range(Game& g, unsigned low, unsigned high) { configure(g,low,high,g.mode); }
 inline void next(Game& g) {g.elapsed=0; g.correct=0; if(++g.index==8)new_bar(g,g.notes[7]);}
+inline void next_stream(Game& g) {
+    if(g.mode==4 && g.next_signature>=12) {
+        unsigned keys[12], count=0;
+        for(unsigned key=0;key<12;++key) if(key!=g.signature) {
+            for(unsigned p=g.low;p<=g.high;++p)
+                if(in_signature(p,g.signature) && in_signature(p,key)) { keys[count++]=key; break; }
+        }
+        g.next_signature=static_cast<opxy::u8>(count ? keys[random(g)%count] : g.signature);
+    }
+    Game fresh=g;
+    new_bar(fresh,g.notes[7],true,g.mode==4 ? g.next_signature : 255);
+    for(unsigned i=0;i<7;++i) {
+        g.notes[i]=g.notes[i+1]; g.played[i]=g.played[i+1]; g.lengths[i]=g.lengths[i+1]; g.grades[i]=g.grades[i+1];
+    }
+    g.notes[7]=fresh.notes[0]; g.played[7]=255; g.lengths[7]=fresh.lengths[0]; g.grades[7]=0;
+    g.flat_bits=static_cast<opxy::u8>((g.flat_bits>>1) | ((fresh.flat_bits&1u)<<7));
+    g.seed=fresh.seed; g.index=0; g.elapsed=0; g.correct=g.played[0]!=255;
+    if(++g.stream_count==8) {
+        if(g.mode==4 && g.next_signature<12) g.signature=g.next_signature;
+        g.stream_count=0; g.next_signature=255;
+    }
+}
+inline unsigned length_us(unsigned length, unsigned tempo) {
+    const unsigned beat=60000000u/tempo;
+    switch(length) {
+        case 1: return beat*2;
+        case 2: return beat*4;
+        case 3: return beat/2;
+        default: return beat;
+    }
+}
+inline unsigned note_us(const Game& g, unsigned tempo) { return length_us(g.lengths[g.index],tempo); }
+inline unsigned timing_window_us(const Game& g, unsigned tempo) {
+    const unsigned third=note_us(g,tempo)/3;
+    return third<150000 ? third : 150000;
+}
 inline void note(Game& g, unsigned pitch, unsigned tempo) {
-    if(!g.valid || (tempo && !g.playing) || pitch<53 || pitch>76 || g.correct) return;
+    if(!g.valid || (tempo && !g.playing) || pitch<53 || pitch>76) return;
+    if(tempo) {
+        unsigned slot=0;
+        while(slot<8 && g.played[slot]!=255) ++slot;
+        if(slot==8) return;
+        unsigned grade;
+        if(slot==0) grade=g.elapsed<=40000 ? 4 : g.elapsed<=150000 ? 3 : 2;
+        else {
+            unsigned until=note_us(g,tempo)-g.elapsed;
+            for(unsigned i=1;i<slot;++i) until+=length_us(g.lengths[i],tempo);
+            grade=until<=40000 ? 4 : until<=150000 ? 3 : 1;
+        }
+        ++g.attempts; g.played[slot]=static_cast<opxy::u8>(pitch); g.grades[slot]=static_cast<opxy::u8>(grade);
+        if(pitch==g.notes[slot]) ++g.score;
+        if(slot==0) g.correct=1;
+        return;
+    }
     ++g.attempts;
     g.played[g.index]=static_cast<opxy::u8>(pitch);
-    if(pitch==g.notes[g.index]) {++g.score;g.correct=1; if(!tempo)next(g);}
-    else next(g);
+    if(pitch==g.notes[g.index]) ++g.score;
+    next(g);
 }
 inline void tick(Game& g, unsigned us, unsigned tempo) {
     if(!g.valid || !g.playing || !tempo)return;
     g.elapsed+=us;
-    const unsigned beat=60000000u/tempo;
-    while(g.elapsed>=beat) {
-        const unsigned rest=g.elapsed-beat;
+    while(g.elapsed>=note_us(g,tempo)) {
+        const unsigned rest=g.elapsed-note_us(g,tempo);
         if(!g.correct)++g.attempts;
-        next(g); g.elapsed=rest;
+        next_stream(g); g.elapsed=rest;
     }
 }
 }

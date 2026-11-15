@@ -31,6 +31,7 @@ function updateLabels() {
   const target = Math.floor(machineValues[4] * 9 / 32768);
   $('track-value').textContent = target ? String(target) : 'OFF';
   $('difficulty-value').textContent = String(1 + Math.floor(machineValues[5] * 5 / 32768));
+  $('lengths-value').textContent = ['OFF','1','2','3'][Math.floor(machineValues[6] * 4 / 32768)];
   $('octave-value').textContent = octave > 0 ? `+${octave}` : String(octave);
   $('written-range').textContent = `${noteName(53 + offset)}–${noteName(76 + offset)} · two octaves`;
   for (const key of document.querySelectorAll('[data-note]')) {
@@ -40,7 +41,7 @@ function updateLabels() {
   }
 }
 function render(elapsedQ10 = 0) {
-  const shown = secondPage ? [4, 5, 2, 7] : [0, 1, 2, 3];
+  const shown = secondPage ? [4, 5, 6, 7] : [0, 1, 2, 3];
   const input = shownControls(controls.q31(values), shown);
   scene.apply(display.tick(input, elapsedQ10, 0, 11));
   $('screen').innerHTML = renderScreen(values, 'routing', null, scene.svg(), controls, shown, scene.header);
@@ -72,6 +73,7 @@ $('tempo').addEventListener('input', e => { secondPage = false; setParameter(0, 
 $('accidentals').addEventListener('input', e => { secondPage = false; setParameter(1, Math.floor((Number(e.target.value) + 0.5) * 32768 / 5)); });
 $('track').addEventListener('input', e => { secondPage = true; setParameter(4, Math.floor((Number(e.target.value) + 0.5) * 32768 / 9)); });
 $('difficulty').addEventListener('input', e => { secondPage = true; setParameter(5, Math.floor((Number(e.target.value) - 0.5) * 32768 / 5)); });
+$('lengths').addEventListener('input', e => { secondPage = true; setParameter(6, Math.floor((Number(e.target.value) + 0.5) * 32768 / 4)); });
 $('octave').addEventListener('input', e => { secondPage = true; setParameter(7, Math.floor((Number(e.target.value) + 2.5) * 32768 / 4)); });
 $('encoder-page').addEventListener('click', () => { secondPage = !secondPage; render(); });
 for (const [id, slot] of [['low', 2], ['high', 3]]) $(id).addEventListener('input', e => {

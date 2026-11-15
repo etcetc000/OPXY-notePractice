@@ -27,6 +27,8 @@ tests. A browser is responsible for granting MIDI permission.
 Press an encoder to switch parameter pages. The fifth control selects OFF or
 instrument track 1–8 (default 3); note forwarding is not yet available in the SDK.
 The sixth control selects difficulty 1–5 and changes the C++ note generator.
+The seventh selects Lengths OFF or 1–3, changing written values and, outside
+WAIT, the interval between note starts.
 The eighth control transposes the written notes by -2, -1, 0 or +1 octaves;
 negative settings use bass clef. The same physical F3–E5 MIDI input keys are
 used throughout. No sound is routed to an instrument by this simulator.
