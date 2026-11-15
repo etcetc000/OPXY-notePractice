@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.11",
+  "sdk": "1.17",
   "kind": "synth",
   "description": "Note Practice"
 }
