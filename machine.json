@@ -2,5 +2,5 @@
   "schema": 1,
   "sdk": "1.37",
   "kind": "synth",
-  "description": "Note Practice"
+  "description": "Practice reading notes using any instrument on tracks 1–8. Open Note Practice from the CV track’s Shift + M1 menu."
 }
